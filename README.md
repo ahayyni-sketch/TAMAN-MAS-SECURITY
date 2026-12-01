@@ -2,7 +2,7 @@
 Security Guard Management System untuk Perumahan Taman Mas Residence.
 
 ## Isi aplikasi
-- Login dan pendaftaran akun satpam menggunakan Supabase Auth.
+- Login dan pendaftaran akun satpam menggunakan Supabase Auth. NIP dibuat otomatis oleh database dengan format `TMR-2026-01`, `TMR-2026-02`, dan seterusnya (tahun mengikuti tahun pendaftaran di WIB); tidak perlu diisi manual.
 - Absen masuk dan pulang untuk shift malam 19.00–07.00 dengan foto selfie, waktu database, GPS, dan pemeriksaan radius geofence awal 250 meter.
 - Satu check point patroli wajib pada pukul 00.00–01.00 WIB, dengan foto, GPS, dan catatan.
 - Pengajuan cuti, izin tidak masuk, sakit, tukar jadwal, dan keperluan mendadak.
@@ -63,7 +63,7 @@ GPS browser memerlukan izin lokasi dan HTTPS. Radius 250 meter diperiksa pada fr
 - Jadwal shift adalah 19.00 sampai 07.00 hari berikutnya.
 - Check point satu kali per petugas per shift dan database menolak catatan di luar pukul 00.00–01.00 WIB.
 - Akun pendaftaran pertama tidak otomatis menjadi admin. Pengurus harus mengaktifkan role admin melalui SQL.
-- Pastikan data petugas (nama, NIP/ID) unik. Gunakan email masing-masing.
+- NIP satpam dibuat otomatis oleh database dalam urutan berkelanjutan per tahun (contoh `TMR-2026-01` sampai seterusnya). Petugas tidak mengisi NIP sendiri. Gunakan email masing-masing saat mendaftar.
 
 ### Deploy Edge Function WhatsApp
 Dengan Supabase CLI yang sudah terhubung ke proyek:

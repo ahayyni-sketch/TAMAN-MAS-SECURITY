@@ -88,16 +88,33 @@ create index if not exists tmr_reports_created_idx on public.tmr_incident_report
 create index if not exists tmr_requests_created_idx on public.tmr_guard_requests(created_at desc);
 create index if not exists tmr_announcements_created_idx on public.tmr_announcements(created_at desc);
 
--- Profile otomatis dibuat ketika user mendaftar.
+-- Nomor induk petugas dibuat otomatis dan aman dari nomor ganda.
+-- Format: TMR-TAHUN-NOMOR, contoh TMR-2026-01, TMR-2026-02, dst.
+create table if not exists public.tmr_nip_counters (
+  year_number integer primary key,
+  last_number integer not null default 0
+);
+
+-- Profile otomatis dibuat ketika user mendaftar; NIP tidak diinput manual.
 create or replace function public.tmr_handle_new_user()
 returns trigger language plpgsql security definer set search_path=public as $$
-declare v_name text; v_nip text;
+declare
+  v_name text;
+  v_year integer;
+  v_number integer;
+  v_nip text;
 begin
   v_name := trim(coalesce(new.raw_user_meta_data->>'full_name',''));
-  v_nip := trim(coalesce(new.raw_user_meta_data->>'nip',''));
-  if v_name = '' or v_nip = '' then
-    raise exception 'Nama lengkap dan NIP/ID satpam wajib diisi.';
+  if v_name = '' then
+    raise exception 'Nama lengkap satpam wajib diisi.';
   end if;
+  v_year := extract(year from (now() at time zone 'Asia/Jakarta'))::integer;
+  insert into public.tmr_nip_counters(year_number,last_number)
+  values(v_year,1)
+  on conflict (year_number) do update
+    set last_number = public.tmr_nip_counters.last_number + 1
+  returning last_number into v_number;
+  v_nip := 'TMR-' || v_year::text || '-' || lpad(v_number::text,2,'0');
   insert into public.tmr_guard_profiles(id,full_name,nip)
   values(new.id,v_name,v_nip);
   return new;
