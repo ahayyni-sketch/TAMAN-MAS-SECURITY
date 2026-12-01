@@ -293,41 +293,56 @@ alter table public.tmr_guard_requests enable row level security;
 alter table public.tmr_incident_reports enable row level security;
 alter table public.tmr_announcements enable row level security;
 
+DROP POLICY IF EXISTS "TMR profile read self or admin" ON public.tmr_guard_profiles;
 create policy "TMR profile read self or admin" on public.tmr_guard_profiles
 for select to authenticated using(id=auth.uid() or public.tmr_is_admin());
+DROP POLICY IF EXISTS "TMR profile update self limited" ON public.tmr_guard_profiles;
 create policy "TMR profile update self limited" on public.tmr_guard_profiles
 for update to authenticated using(id=auth.uid() or public.tmr_is_admin())
 with check(id=auth.uid() or public.tmr_is_admin());
 
+DROP POLICY IF EXISTS "TMR attendance read own or admin" ON public.tmr_attendance;
 create policy "TMR attendance read own or admin" on public.tmr_attendance
 for select to authenticated using(guard_id=auth.uid() or public.tmr_is_admin());
+DROP POLICY IF EXISTS "TMR attendance insert own" ON public.tmr_attendance;
 create policy "TMR attendance insert own" on public.tmr_attendance
 for insert to authenticated with check(guard_id=auth.uid());
+DROP POLICY IF EXISTS "TMR attendance update own or admin" ON public.tmr_attendance;
 create policy "TMR attendance update own or admin" on public.tmr_attendance
 for update to authenticated using(guard_id=auth.uid() or public.tmr_is_admin())
 with check(guard_id=auth.uid() or public.tmr_is_admin());
 
+DROP POLICY IF EXISTS "TMR checkpoint read own or admin" ON public.tmr_checkpoints;
 create policy "TMR checkpoint read own or admin" on public.tmr_checkpoints
 for select to authenticated using(guard_id=auth.uid() or public.tmr_is_admin());
+DROP POLICY IF EXISTS "TMR checkpoint insert own" ON public.tmr_checkpoints;
 create policy "TMR checkpoint insert own" on public.tmr_checkpoints
 for insert to authenticated with check(guard_id=auth.uid());
 
+DROP POLICY IF EXISTS "TMR requests read own or admin" ON public.tmr_guard_requests;
 create policy "TMR requests read own or admin" on public.tmr_guard_requests
 for select to authenticated using(guard_id=auth.uid() or public.tmr_is_admin());
+DROP POLICY IF EXISTS "TMR requests insert own" ON public.tmr_guard_requests;
 create policy "TMR requests insert own" on public.tmr_guard_requests
 for insert to authenticated with check(guard_id=auth.uid());
+DROP POLICY IF EXISTS "TMR requests update admin only" ON public.tmr_guard_requests;
 create policy "TMR requests update admin only" on public.tmr_guard_requests
 for update to authenticated using(public.tmr_is_admin()) with check(public.tmr_is_admin());
 
+DROP POLICY IF EXISTS "TMR reports read own or admin" ON public.tmr_incident_reports;
 create policy "TMR reports read own or admin" on public.tmr_incident_reports
 for select to authenticated using(guard_id=auth.uid() or public.tmr_is_admin());
+DROP POLICY IF EXISTS "TMR reports insert own" ON public.tmr_incident_reports;
 create policy "TMR reports insert own" on public.tmr_incident_reports
 for insert to authenticated with check(guard_id=auth.uid());
+DROP POLICY IF EXISTS "TMR reports update admin" ON public.tmr_incident_reports;
 create policy "TMR reports update admin" on public.tmr_incident_reports
 for update to authenticated using(public.tmr_is_admin()) with check(public.tmr_is_admin());
 
+DROP POLICY IF EXISTS "TMR announcements read authenticated" ON public.tmr_announcements;
 create policy "TMR announcements read authenticated" on public.tmr_announcements
 for select to authenticated using(true);
+DROP POLICY IF EXISTS "TMR announcements insert admin" ON public.tmr_announcements;
 create policy "TMR announcements insert admin" on public.tmr_announcements
 for insert to authenticated with check(public.tmr_is_admin());
 
@@ -336,10 +351,13 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('tmr-private','tmr-private',false,8388608,array['image/jpeg','image/png','image/webp','application/pdf'])
 on conflict(id) do update set public=false,file_size_limit=8388608;
 
+DROP POLICY IF EXISTS "TMR users upload own evidence" ON storage.objects;
 create policy "TMR users upload own evidence" on storage.objects
 for insert to authenticated with check(bucket_id='tmr-private' and (storage.foldername(name))[1]=auth.uid()::text);
+DROP POLICY IF EXISTS "TMR users read own evidence or admin" ON storage.objects;
 create policy "TMR users read own evidence or admin" on storage.objects
 for select to authenticated using(bucket_id='tmr-private' and ((storage.foldername(name))[1]=auth.uid()::text or public.tmr_is_admin()));
+DROP POLICY IF EXISTS "TMR users update own evidence" ON storage.objects;
 create policy "TMR users update own evidence" on storage.objects
 for update to authenticated using(bucket_id='tmr-private' and (storage.foldername(name))[1]=auth.uid()::text)
 with check(bucket_id='tmr-private' and (storage.foldername(name))[1]=auth.uid()::text);
